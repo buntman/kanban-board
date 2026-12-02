@@ -280,16 +280,6 @@ export default function Show({ project }) {
                                 onDelete={() => setCardToDelete(card)}
                                 onDragStart={handleCardDragStart}
                                 onDragEnd={handleCardDragEnd}
-                                onMoveLeft={
-                                    index > 0
-                                        ? () => moveCard(card, index - 1)
-                                        : null
-                                }
-                                onMoveRight={
-                                    index < project.project_cards.length - 1
-                                        ? () => moveCard(card, index + 2)
-                                        : null
-                                }
                             />
 
                             {/* Tasks List (Vertical Scroll if too many) */}
