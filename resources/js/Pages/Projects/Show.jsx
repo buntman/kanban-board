@@ -122,7 +122,7 @@ export default function Show({ project }) {
                     setDraggedTask(null);
                     setDropTarget(null);
                 },
-            }
+            },
         );
     };
 
@@ -177,7 +177,7 @@ export default function Show({ project }) {
 
         const projectCards = project.project_cards ?? [];
         const draggedIndex = projectCards.findIndex(
-            (projectCard) => projectCard.id === cardToMove.id
+            (projectCard) => projectCard.id === cardToMove.id,
         );
 
         let position = targetIndex;
@@ -198,7 +198,7 @@ export default function Show({ project }) {
                     setDraggedCard(null);
                     setCardDropTarget(null);
                 },
-            }
+            },
         );
     };
 
@@ -220,12 +220,26 @@ export default function Show({ project }) {
         <div className="min-h-screen bg-gray-50 flex flex-col">
             {/* TOP HEADER */}
             <header className="bg-white border-b px-8 py-4 flex justify-between items-center shadow-sm">
-                <div className="flex items-center space-x-4">
+                <div className="flex items-center space-x-6">
                     <Link
                         href={route("projects.index")}
-                        className="text-gray-500 hover:text-gray-700 text-sm font-medium"
+                        aria-label="Back to projects"
+                        className="inline-flex items-center justify-center w-10 h-10 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-900 shadow-sm transition"
                     >
-                        &larr; Back to Projects
+                        <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            strokeWidth={2}
+                            stroke="currentColor"
+                            className="w-5 h-5"
+                        >
+                            <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"
+                            />
+                        </svg>
                     </Link>
                     <h1 className="text-2xl font-bold text-gray-800">
                         {project.name}
@@ -249,19 +263,16 @@ export default function Show({ project }) {
                             onDrop={(event) =>
                                 handleColumnDrop(event, card, index)
                             }
-                            className={`w-80 bg-gray-100 rounded-xl p-4 flex-shrink-0 flex flex-col max-h-[80vh] shadow-sm border transition ${
-                                draggedCard?.id === card.id ? "opacity-40" : ""
-                            } ${
-                                cardDropTarget?.cardId === card.id &&
-                                !cardDropTarget.after
+                            className={`w-80 bg-gray-100 rounded-xl p-4 flex-shrink-0 flex flex-col max-h-[80vh] shadow-sm border transition ${draggedCard?.id === card.id ? "opacity-40" : ""
+                                } ${cardDropTarget?.cardId === card.id &&
+                                    !cardDropTarget.after
                                     ? "border-l-4 border-indigo-500"
                                     : ""
-                            } ${
-                                cardDropTarget?.cardId === card.id &&
-                                cardDropTarget.after
+                                } ${cardDropTarget?.cardId === card.id &&
+                                    cardDropTarget.after
                                     ? "border-r-4 border-indigo-500"
                                     : ""
-                            }`}
+                                }`}
                         >
                             {/* Column Header */}
                             <CardHeader
@@ -302,13 +313,17 @@ export default function Show({ project }) {
                                                 draggedTask?.id === task.id
                                             }
                                             dropBefore={
-                                                dropTarget?.cardId === card.id &&
-                                                dropTarget?.taskId === task.id &&
+                                                dropTarget?.cardId ===
+                                                card.id &&
+                                                dropTarget?.taskId ===
+                                                task.id &&
                                                 !dropTarget.after
                                             }
                                             dropAfter={
-                                                dropTarget?.cardId === card.id &&
-                                                dropTarget?.taskId === task.id &&
+                                                dropTarget?.cardId ===
+                                                card.id &&
+                                                dropTarget?.taskId ===
+                                                task.id &&
                                                 dropTarget.after
                                             }
                                             onDragStart={(event) =>
@@ -319,14 +334,14 @@ export default function Show({ project }) {
                                                 handleTaskDragOver(
                                                     event,
                                                     card,
-                                                    task
+                                                    task,
                                                 )
                                             }
                                             onDrop={(event) =>
                                                 handleDropOnTask(
                                                     event,
                                                     card,
-                                                    index
+                                                    index,
                                                 )
                                             }
                                         />
@@ -420,13 +435,11 @@ export default function Show({ project }) {
                 title="Delete column?"
                 message={
                     cardToDelete
-                        ? `"${cardToDelete.name}" and its ${
-                              cardToDelete.tasks?.length ?? 0
-                          } ${
-                              (cardToDelete.tasks?.length ?? 0) === 1
-                                  ? "task"
-                                  : "tasks"
-                          } will be permanently deleted.`
+                        ? `"${cardToDelete.name}" and its ${cardToDelete.tasks?.length ?? 0
+                        } ${(cardToDelete.tasks?.length ?? 0) === 1
+                            ? "task"
+                            : "tasks"
+                        } will be permanently deleted.`
                         : ""
                 }
                 confirmLabel="Delete column"
