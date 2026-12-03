@@ -24,7 +24,7 @@ export default function TaskItem({
                 preserveScroll: true,
                 onStart: () => setProcessing(true),
                 onFinish: () => setProcessing(false),
-            }
+            },
         );
     };
 
@@ -70,12 +70,11 @@ export default function TaskItem({
                         className="mt-0.5 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                     />
                     <span
-                        className={
-                            (task.is_completed
-                                ? "font-medium text-sm text-gray-400 line-through"
-                                : "font-medium text-sm text-gray-800") +
-                            " break-words min-w-0"
-                        }
+                        className={`font-medium text-sm break-words min-w-0 ${
+                            task.is_completed
+                                ? "text-gray-400 line-through"
+                                : "text-gray-800"
+                        }`}
                     >
                         {task.name}
                     </span>
