@@ -20,9 +20,10 @@ export default function Show({ project }) {
     const [cardDropTarget, setCardDropTarget] = useState(null);
     const [isMovingCard, setIsMovingCard] = useState(false);
 
-    const { data, setData, post, processing, errors, reset } = useForm({
-        name: "",
-    });
+    const { data, setData, post, processing, errors, clearErrors, reset } =
+        useForm({
+            name: "",
+        });
 
     const handleCreateCard = (e) => {
         e.preventDefault();
@@ -394,6 +395,7 @@ export default function Show({ project }) {
                                         type="button"
                                         onClick={() => {
                                             reset();
+                                            clearErrors();
                                             setIsCreatingCard(false);
                                         }}
                                         className="text-gray-400 hover:text-gray-600 p-1 rounded transition"
