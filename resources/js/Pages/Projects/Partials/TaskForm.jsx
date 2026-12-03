@@ -4,12 +4,14 @@ import { useForm } from "@inertiajs/react";
 export default function TaskForm({ card }) {
     const [isOpen, setIsOpen] = useState(false);
 
-    const { data, setData, post, processing, errors, reset } = useForm({
-        name: "",
-    });
+    const { data, setData, post, processing, errors, clearErrors, reset } =
+        useForm({
+            name: "",
+        });
 
     const close = () => {
         reset();
+        clearErrors();
         setIsOpen(false);
     };
 
