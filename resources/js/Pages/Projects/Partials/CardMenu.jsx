@@ -27,13 +27,13 @@ export default function CardMenu({ onRename, onDelete }) {
 
             <Dropdown.Content width="48">
                 <Dropdown.Item onClick={onRename} className="text-gray-700">
-                    Rename card
+                    Rename column
                 </Dropdown.Item>
                 <Dropdown.Item
                     onClick={onDelete}
                     className="text-red-600 hover:bg-red-50 data-[focus]:!bg-red-50"
                 >
-                    Delete card
+                    Delete column
                 </Dropdown.Item>
             </Dropdown.Content>
         </Dropdown>

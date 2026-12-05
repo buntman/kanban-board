@@ -28,6 +28,10 @@ export default function Show({ project }) {
     const handleCreateCard = (e) => {
         e.preventDefault();
 
+        if (processing || !data.name.trim()) {
+            return;
+        }
+
         post(route("project-cards.store", project.id), {
             preserveScroll: true,
             onSuccess: () => {
@@ -35,6 +39,12 @@ export default function Show({ project }) {
                 setIsCreatingCard(false); // Closes the form popup
             },
         });
+    };
+
+    const close = () => {
+        reset();
+        clearErrors();
+        setIsCreatingCard(false);
     };
 
     const deleteCard = () => {
@@ -340,7 +350,7 @@ export default function Show({ project }) {
                                 {(!card.tasks || card.tasks.length === 0) && (
                                     <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-lg">
                                         <p className="text-xs text-gray-400">
-                                            No tasks yet
+                                            No cards yet
                                         </p>
                                     </div>
                                 )}
@@ -373,6 +383,12 @@ export default function Show({ project }) {
                                     onChange={(e) =>
                                         setData("name", e.target.value)
                                     }
+                                    onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                            submit(e);
+                                        }
+                                    }}
+                                    onBlur={close}
                                     placeholder="Enter column name..."
                                     autoFocus // Automatically focuses the input when opened
                                     className="w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 border p-2"
@@ -382,40 +398,6 @@ export default function Show({ project }) {
                                         {errors.name}
                                     </div>
                                 )}
-
-                                <div className="flex items-center space-x-2">
-                                    <button
-                                        type="submit"
-                                        disabled={processing}
-                                        className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium px-3 py-2 rounded-md transition disabled:opacity-50"
-                                    >
-                                        Add Column
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            reset();
-                                            clearErrors();
-                                            setIsCreatingCard(false);
-                                        }}
-                                        className="text-gray-400 hover:text-gray-600 p-1 rounded transition"
-                                    >
-                                        {/* X Close Icon */}
-                                        <svg
-                                            className="w-5 h-5"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            viewBox="0 0 24 24"
-                                        >
-                                            <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth="2"
-                                                d="M6 18L18 6M6 6l12 12"
-                                            />
-                                        </svg>
-                                    </button>
-                                </div>
                             </form>
                         </div>
                     )}

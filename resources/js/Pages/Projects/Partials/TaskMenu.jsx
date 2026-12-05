@@ -27,13 +27,13 @@ export default function TaskMenu({ onEdit, onDelete }) {
 
             <Dropdown.Content width="48">
                 <Dropdown.Item onClick={onEdit} className="text-gray-700">
-                    Edit task
+                    Edit card
                 </Dropdown.Item>
                 <Dropdown.Item
                     onClick={onDelete}
                     className="text-red-600 hover:bg-red-50 data-[focus]:!bg-red-50"
                 >
-                    Delete task
+                    Delete card
                 </Dropdown.Item>
             </Dropdown.Content>
         </Dropdown>
