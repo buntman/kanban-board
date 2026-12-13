@@ -1,8 +1,22 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, router, useForm } from "@inertiajs/react";
+import {
+    DndContext,
+    DragOverlay,
+    PointerSensor,
+    closestCenter,
+    useSensor,
+    useSensors,
+} from "@dnd-kit/core";
+import {
+    SortableContext,
+    arrayMove,
+    horizontalListSortingStrategy,
+} from "@dnd-kit/sortable";
 import TaskForm from "./Partials/TaskForm";
 import TaskItem from "./Partials/Item";
 import CardHeader from "./Partials/CardHeader";
+import Column from "./Partials/Column";
 import ConfirmDialog from "@/Components/ConfirmDialog";
 import TaskDetailsModal from "./Partials/TaskDetailsModal";
 
@@ -10,20 +24,41 @@ export default function Show({ project }) {
     const [isCreatingCard, setIsCreatingCard] = useState(false);
     const [cardToDelete, setCardToDelete] = useState(null);
     const [isDeletingCard, setIsDeletingCard] = useState(false);
-    const [taskToDelete, setTaskToDelete] = useState(null);
-    const [isDeletingTask, setIsDeletingTask] = useState(false);
-    const [taskToEdit, setTaskToEdit] = useState(null);
-    const [draggedTask, setDraggedTask] = useState(null);
-    const [dropTarget, setDropTarget] = useState(null);
-    const [isMoving, setIsMoving] = useState(false);
-    const [draggedCard, setDraggedCard] = useState(null);
-    const [cardDropTarget, setCardDropTarget] = useState(null);
-    const [isMovingCard, setIsMovingCard] = useState(false);
+    const [taskDetailsId, setTaskDetailsId] = useState(null);
+    const [activeCardId, setActiveCardId] = useState(null);
 
     const { data, setData, post, processing, errors, clearErrors, reset } =
         useForm({
             name: "",
         });
+
+    const cardsFromProps = project.project_cards ?? [];
+    const [cards, setCards] = useState(cardsFromProps);
+
+    useEffect(() => {
+        setCards(project.project_cards ?? []);
+    }, [project.project_cards]);
+
+    const sensors = useSensors(
+        useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    );
+
+    // Find which column contains the task
+    const selectedCard = taskDetailsId
+        ? (cards.find((card) =>
+            (card.tasks ?? []).some((task) => task.id === taskDetailsId),
+        ) ?? null)
+        : null;
+
+    // Grab the task object from that column
+    const selectedTask = taskDetailsId
+        ? (selectedCard?.tasks?.find((task) => task.id === taskDetailsId) ??
+            null)
+        : null;
+
+    const activeCard = activeCardId
+        ? (cards.find((card) => card.id === activeCardId) ?? null)
+        : null;
 
     const handleCreateCard = (e) => {
         e.preventDefault();
@@ -35,8 +70,8 @@ export default function Show({ project }) {
         post(route("project-cards.store", project.id), {
             preserveScroll: true,
             onSuccess: () => {
-                reset(); // Clears the input field
-                setIsCreatingCard(false); // Closes the form popup
+                reset();
+                setIsCreatingCard(false);
             },
         });
     };
@@ -60,171 +95,41 @@ export default function Show({ project }) {
         });
     };
 
-    const deleteTask = () => {
-        if (!taskToDelete) {
+    const handleDragStart = ({ active }) => {
+        setActiveCardId(active.id);
+    };
+
+    const handleDragCancel = () => {
+        setActiveCardId(null);
+    };
+
+    const handleDragEnd = ({ active, over }) => {
+        setActiveCardId(null);
+
+        if (!over || active.id === over.id) {
             return;
         }
 
-        router.delete(route("tasks.destroy", taskToDelete.id), {
-            preserveScroll: true,
-            onStart: () => setIsDeletingTask(true),
-            onFinish: () => setIsDeletingTask(false),
-            onSuccess: () => setTaskToDelete(null),
-        });
-    };
+        const oldIndex = cards.findIndex((card) => card.id === active.id);
+        const newIndex = cards.findIndex((card) => card.id === over.id);
 
-    const handleDragStart = (event, task) => {
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", String(task.id));
-        setDraggedTask(task);
-    };
-
-    const handleDragEnd = () => {
-        setDraggedTask(null);
-        setDropTarget(null);
-    };
-
-    const handleTaskDragOver = (event, card, task) => {
-        if (draggedCard) {
+        if (oldIndex === -1 || newIndex === -1) {
             return;
         }
 
-        event.preventDefault();
+        const previousCards = cards;
+        const reorderedCards = arrayMove(cards, oldIndex, newIndex);
 
-        const rect = event.currentTarget.getBoundingClientRect();
-        const after = event.clientY > rect.top + rect.height / 2;
-
-        setDropTarget({
-            cardId: card.id,
-            taskId: task.id,
-            after,
-        });
-    };
-
-    const moveTask = (card, targetIndex) => {
-        if (!draggedTask || isMoving) {
-            return;
-        }
-
-        const cardTasks = card.tasks ?? [];
-        const fromThisCard = draggedTask.project_card_id === card.id;
-        const draggedIndex = fromThisCard
-            ? cardTasks.findIndex((task) => task.id === draggedTask.id)
-            : -1;
-
-        let position = targetIndex;
-
-        if (fromThisCard && draggedIndex < targetIndex) {
-            position -= 1;
-        }
-
-        setIsMoving(true);
+        setCards(reorderedCards);
 
         router.patch(
-            route("tasks.move", draggedTask.id),
-            {
-                project_card_id: card.id,
-                position,
-            },
+            route("project-cards.move", active.id),
+            { position: newIndex },
             {
                 preserveScroll: true,
-                onFinish: () => {
-                    setIsMoving(false);
-                    setDraggedTask(null);
-                    setDropTarget(null);
-                },
+                onError: () => setCards(previousCards),
             },
         );
-    };
-
-    const handleDropOnTask = (event, card, index) => {
-        event.preventDefault();
-
-        if (draggedCard) {
-            return;
-        }
-
-        event.stopPropagation();
-
-        const rect = event.currentTarget.getBoundingClientRect();
-        const after = event.clientY > rect.top + rect.height / 2;
-
-        moveTask(card, index + (after ? 1 : 0));
-    };
-
-    const handleDropOnColumn = (event, card) => {
-        event.preventDefault();
-        moveTask(card, card.tasks?.length ?? 0);
-    };
-
-    const handleCardDragStart = (event, card) => {
-        event.dataTransfer.effectAllowed = "move";
-        event.dataTransfer.setData("text/plain", String(card.id));
-        setDraggedCard(card);
-    };
-
-    const handleCardDragEnd = () => {
-        setDraggedCard(null);
-        setCardDropTarget(null);
-    };
-
-    const handleColumnDragOver = (event, card) => {
-        if (!draggedCard || isMovingCard) {
-            return;
-        }
-
-        event.preventDefault();
-
-        const rect = event.currentTarget.getBoundingClientRect();
-        const after = event.clientX > rect.left + rect.width / 2;
-
-        setCardDropTarget({ cardId: card.id, after });
-    };
-
-    const moveCard = (cardToMove, targetIndex) => {
-        if (!cardToMove || isMovingCard) {
-            return;
-        }
-
-        const projectCards = project.project_cards ?? [];
-        const draggedIndex = projectCards.findIndex(
-            (projectCard) => projectCard.id === cardToMove.id,
-        );
-
-        let position = targetIndex;
-
-        if (draggedIndex < targetIndex) {
-            position -= 1;
-        }
-
-        setIsMovingCard(true);
-
-        router.patch(
-            route("project-cards.move", cardToMove.id),
-            { position },
-            {
-                preserveScroll: true,
-                onFinish: () => {
-                    setIsMovingCard(false);
-                    setDraggedCard(null);
-                    setCardDropTarget(null);
-                },
-            },
-        );
-    };
-
-    const handleColumnDrop = (event, card, index) => {
-        if (!draggedCard || isMovingCard) {
-            return;
-        }
-
-        event.preventDefault();
-        event.stopPropagation();
-
-        const rect = event.currentTarget.getBoundingClientRect();
-        const after = event.clientX > rect.left + rect.width / 2;
-
-        moveCard(draggedCard, index + (after ? 1 : 0));
     };
 
     return (
@@ -263,107 +168,91 @@ export default function Show({ project }) {
 
             {/* KANBAN BOARD CONTAINER (Horizontal Scroll) */}
             <main className="flex-1 p-8 overflow-x-auto flex items-start space-x-6">
-                {/* MAP THROUGH PROJECT CARDS (COLUMNS) */}
-                {project.project_cards &&
-                    project.project_cards.map((card, index) => (
-                        <div
-                            key={card.id}
-                            onDragOver={(event) =>
-                                handleColumnDragOver(event, card)
-                            }
-                            onDrop={(event) =>
-                                handleColumnDrop(event, card, index)
-                            }
-                            className={`w-80 bg-gray-100 rounded-xl p-4 flex-shrink-0 flex flex-col max-h-[80vh] shadow-sm border transition ${draggedCard?.id === card.id ? "opacity-40" : ""
-                                } ${cardDropTarget?.cardId === card.id &&
-                                    !cardDropTarget.after
-                                    ? "border-l-4 border-indigo-500"
-                                    : ""
-                                } ${cardDropTarget?.cardId === card.id &&
-                                    cardDropTarget.after
-                                    ? "border-r-4 border-indigo-500"
-                                    : ""
-                                }`}
-                        >
-                            {/* Column Header */}
-                            <CardHeader
+                <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragStart={handleDragStart}
+                    onDragEnd={handleDragEnd}
+                    onDragCancel={handleDragCancel}
+                >
+                    <SortableContext
+                        items={cards.map((card) => card.id)}
+                        strategy={horizontalListSortingStrategy}
+                    >
+                        {cards.map((card) => (
+                            <Column
+                                key={card.id}
                                 card={card}
-                                onDelete={() => setCardToDelete(card)}
-                                onDragStart={handleCardDragStart}
-                                onDragEnd={handleCardDragEnd}
-                            />
-
-                            {/* Tasks List (Vertical Scroll if too many) */}
-                            <div
-                                className="flex-1 overflow-y-auto space-y-3 pr-1"
-                                onDragOver={(event) => event.preventDefault()}
-                                onDrop={(event) =>
-                                    handleDropOnColumn(event, card)
+                                header={
+                                    <CardHeader
+                                        card={card}
+                                        onDelete={() => setCardToDelete(card)}
+                                    />
                                 }
                             >
-                                {card.tasks &&
-                                    card.tasks.map((task, index) => (
+                                <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                                    {(card.tasks ?? []).map((task) => (
                                         <TaskItem
                                             key={task.id}
                                             task={task}
-                                            onEdit={() => setTaskToEdit(task)}
-                                            onDelete={() =>
-                                                setTaskToDelete(task)
-                                            }
-                                            isDragging={
-                                                draggedTask?.id === task.id
-                                            }
-                                            dropBefore={
-                                                dropTarget?.cardId ===
-                                                card.id &&
-                                                dropTarget?.taskId ===
-                                                task.id &&
-                                                !dropTarget.after
-                                            }
-                                            dropAfter={
-                                                dropTarget?.cardId ===
-                                                card.id &&
-                                                dropTarget?.taskId ===
-                                                task.id &&
-                                                dropTarget.after
-                                            }
-                                            onDragStart={(event) =>
-                                                handleDragStart(event, task)
-                                            }
-                                            onDragEnd={handleDragEnd}
-                                            onDragOver={(event) =>
-                                                handleTaskDragOver(
-                                                    event,
-                                                    card,
-                                                    task,
-                                                )
-                                            }
-                                            onDrop={(event) =>
-                                                handleDropOnTask(
-                                                    event,
-                                                    card,
-                                                    index,
-                                                )
+                                            onOpen={() =>
+                                                setTaskDetailsId(task.id)
                                             }
                                         />
                                     ))}
-                                {(!card.tasks || card.tasks.length === 0) && (
-                                    <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-lg">
-                                        <p className="text-xs text-gray-400">
-                                            No cards yet
-                                        </p>
-                                    </div>
-                                )}
-                            </div>
+                                    {(!card.tasks ||
+                                        card.tasks.length === 0) && (
+                                        <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-lg">
+                                            <p className="text-xs text-gray-400">
+                                                No cards yet
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
 
-                            {/* Add Task */}
-                            <TaskForm card={card} />
-                        </div>
-                    ))}
+                                <TaskForm card={card} />
+                            </Column>
+                        ))}
+                    </SortableContext>
+
+                    <DragOverlay>
+                        {activeCard ? (
+                            <Column
+                                card={activeCard}
+                                overlay
+                                header={
+                                    <CardHeader
+                                        card={activeCard}
+                                        onDelete={() => {}}
+                                    />
+                                }
+                            >
+                                <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                                    {(activeCard.tasks ?? []).map((task) => (
+                                        <TaskItem
+                                            key={task.id}
+                                            task={task}
+                                            onOpen={() => {}}
+                                        />
+                                    ))}
+                                    {(!activeCard.tasks ||
+                                        activeCard.tasks.length === 0) && (
+                                        <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-lg">
+                                            <p className="text-xs text-gray-400">
+                                                No cards yet
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <TaskForm card={activeCard} />
+                            </Column>
+                        ) : null}
+                    </DragOverlay>
+                </DndContext>
 
                 <div className="w-80 flex-shrink-0">
                     {!isCreatingCard ? (
-                        /* STATE A: Just the clean button */
                         <button
                             onClick={() => setIsCreatingCard(true)}
                             className="w-full bg-white/60 hover:bg-white border-2 border-dashed border-gray-300 hover:border-gray-400 rounded-xl p-4 text-gray-600 font-medium text-sm flex items-center justify-center transition shadow-sm"
@@ -371,7 +260,6 @@ export default function Show({ project }) {
                             + New Column
                         </button>
                     ) : (
-                        /* STATE B: The popup/slide-down form */
                         <div className="bg-white rounded-xl p-4 shadow-md border border-gray-200">
                             <form
                                 onSubmit={handleCreateCard}
@@ -385,12 +273,12 @@ export default function Show({ project }) {
                                     }
                                     onKeyDown={(e) => {
                                         if (e.key === "Enter") {
-                                            submit(e);
+                                            handleCreateCard(e);
                                         }
                                     }}
                                     onBlur={close}
                                     placeholder="Enter column name..."
-                                    autoFocus // Automatically focuses the input when opened
+                                    autoFocus
                                     className="w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 border p-2"
                                 />
                                 {errors.name && (
@@ -422,24 +310,11 @@ export default function Show({ project }) {
                 onClose={() => setCardToDelete(null)}
             />
 
-            <ConfirmDialog
-                show={!!taskToDelete}
-                title="Delete task?"
-                message={
-                    taskToDelete
-                        ? `"${taskToDelete.name}" will be permanently deleted.`
-                        : ""
-                }
-                confirmLabel="Delete task"
-                processing={isDeletingTask}
-                onConfirm={deleteTask}
-                onClose={() => setTaskToDelete(null)}
-            />
-
-            {taskToEdit && (
+            {selectedTask && (
                 <TaskDetailsModal
-                    task={taskToEdit}
-                    onClose={() => setTaskToEdit(null)}
+                    task={selectedTask}
+                    columnName={selectedCard?.name}
+                    onClose={() => setTaskDetailsId(null)}
                 />
             )}
         </div>
