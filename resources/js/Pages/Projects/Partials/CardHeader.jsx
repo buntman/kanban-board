@@ -3,7 +3,7 @@ import { useForm } from "@inertiajs/react";
 import CardMenu from "./CardMenu";
 import InputError from "@/Components/InputError";
 
-export default function CardHeader({ card, onDelete, onDragStart, onDragEnd }) {
+export default function CardHeader({ card, onDelete }) {
     const [isEditing, setIsEditing] = useState(false);
 
     const { data, setData, patch, processing, errors, reset, clearErrors } =
@@ -89,28 +89,7 @@ export default function CardHeader({ card, onDelete, onDragStart, onDragEnd }) {
                 </div>
             ) : (
                 <>
-                    <span
-                        draggable
-                        onDragStart={(event) => onDragStart(event, card)}
-                        onDragEnd={onDragEnd}
-                        title="Drag to reorder column"
-                        aria-label="Drag to reorder column"
-                        className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 px-1 select-none flex-shrink-0"
-                    >
-                        <svg
-                            className="w-4 h-4"
-                            fill="currentColor"
-                            viewBox="0 0 20 20"
-                        >
-                            <circle cx="7" cy="5" r="1" />
-                            <circle cx="13" cy="5" r="1" />
-                            <circle cx="7" cy="10" r="1" />
-                            <circle cx="13" cy="10" r="1" />
-                            <circle cx="7" cy="15" r="1" />
-                            <circle cx="13" cy="15" r="1" />
-                        </svg>
-                    </span>
-                    <h3 className="font-semibold text-gray-700 flex-1">
+                    <h3 className="font-semibold text-gray-700 flex-1 min-w-0 break-words">
                         {card.name}
                     </h3>
                     <div className="flex items-center space-x-2 flex-shrink-0">
