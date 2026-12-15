@@ -109,7 +109,6 @@ class ProjectCardController extends Controller
         array_splice($projectCardsIds, $position, 0, [$projectCard->id]);
 
         DB::transaction(function () use (
-
             $projectCardsIds,
         ) {
             foreach ($projectCardsIds as $index => $projectCardId) {
