@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, router, useForm } from "@inertiajs/react";
 import {
     DndContext,
@@ -26,6 +26,7 @@ export default function Show({ project }) {
     const [isDeletingCard, setIsDeletingCard] = useState(false);
     const [taskDetailsId, setTaskDetailsId] = useState(null);
     const [activeCardId, setActiveCardId] = useState(null);
+    const isSavingCard = useRef(false);
 
     const { data, setData, post, processing, errors, clearErrors, reset } =
         useForm({
@@ -60,26 +61,48 @@ export default function Show({ project }) {
         ? (cards.find((card) => card.id === activeCardId) ?? null)
         : null;
 
-    const handleCreateCard = (e) => {
-        e.preventDefault();
-
-        if (processing || !data.name.trim()) {
-            return;
-        }
-
-        post(route("project-cards.store", project.id), {
-            preserveScroll: true,
-            onSuccess: () => {
-                reset();
-                setIsCreatingCard(false);
-            },
-        });
+    const openCreateCard = () => {
+        reset();
+        clearErrors();
+        isSavingCard.current = false;
+        setIsCreatingCard(true);
     };
 
     const close = () => {
         reset();
         clearErrors();
+        isSavingCard.current = false;
         setIsCreatingCard(false);
+    };
+
+    const saveCard = () => {
+        const name = data.name.trim();
+
+        if (!name) {
+            close();
+            return;
+        }
+
+        if (isSavingCard.current) {
+            return;
+        }
+
+        isSavingCard.current = true;
+
+        post(route("project-cards.store", project.id), {
+            preserveScroll: true,
+            onSuccess: () => {
+                close();
+            },
+            onError: () => {
+                isSavingCard.current = false;
+            },
+        });
+    };
+
+    const handleCreateCard = (e) => {
+        e.preventDefault();
+        saveCard();
     };
 
     const deleteCard = () => {
@@ -254,7 +277,7 @@ export default function Show({ project }) {
                 <div className="w-80 flex-shrink-0">
                     {!isCreatingCard ? (
                         <button
-                            onClick={() => setIsCreatingCard(true)}
+                            onClick={openCreateCard}
                             className="w-full bg-white/60 hover:bg-white border-2 border-dashed border-gray-300 hover:border-gray-400 rounded-xl p-4 text-gray-600 font-medium text-sm flex items-center justify-center transition shadow-sm"
                         >
                             + New Column
@@ -272,12 +295,13 @@ export default function Show({ project }) {
                                         setData("name", e.target.value)
                                     }
                                     onKeyDown={(e) => {
-                                        if (e.key === "Enter") {
-                                            handleCreateCard(e);
+                                        if (e.key === "Escape") {
+                                            close();
                                         }
                                     }}
-                                    onBlur={close}
+                                    onBlur={saveCard}
                                     placeholder="Enter column name..."
+                                    aria-label="Column name"
                                     autoFocus
                                     className="w-full text-sm rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 border p-2"
                                 />
