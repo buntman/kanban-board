@@ -25,6 +25,15 @@ export default function Login({ status, canResetPassword }) {
         <GuestLayout>
             <Head title="Log in" />
 
+            <div className="mb-6">
+                <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+                    Log in
+                </h1>
+                <p className="mt-2 text-sm text-gray-600">
+                    Welcome back. Sign in to access your projects.
+                </p>
+            </div>
+
             {status && (
                 <div className="mb-4 text-sm font-medium text-green-600">
                     {status}
@@ -95,6 +104,16 @@ export default function Login({ status, canResetPassword }) {
                     </PrimaryButton>
                 </div>
             </form>
+
+            <p className="mt-6 text-center text-sm text-gray-600">
+                Don&apos;t have an account?{' '}
+                <Link
+                    href={route('register')}
+                    className="font-medium text-indigo-600 hover:text-indigo-500"
+                >
+                    Register
+                </Link>
+            </p>
         </GuestLayout>
     );
 }
