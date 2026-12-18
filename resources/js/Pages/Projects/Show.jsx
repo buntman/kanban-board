@@ -21,6 +21,18 @@ import Column from "./Partials/Column";
 import ConfirmDialog from "@/Components/ConfirmDialog";
 import TaskDetailsModal from "./Partials/TaskDetailsModal";
 
+const findTaskLocation = (cards, taskId) => {
+    for (const card of cards) {
+        const index = (card.tasks ?? []).findIndex((task) => task.id === taskId);
+
+        if (index !== -1) {
+            return { card, index };
+        }
+    }
+
+    return null;
+};
+
 export default function Show({ project }) {
     const [isCreatingCard, setIsCreatingCard] = useState(false);
     const [cardToDelete, setCardToDelete] = useState(null);
@@ -29,6 +41,7 @@ export default function Show({ project }) {
     const [activeCardId, setActiveCardId] = useState(null);
     const [activeTaskId, setActiveTaskId] = useState(null);
     const isSavingCard = useRef(false);
+    const dragOriginRef = useRef(null);
 
     const { data, setData, post, processing, errors, clearErrors, reset } =
         useForm({
@@ -58,16 +71,11 @@ export default function Show({ project }) {
             }
 
             if (activeType === "task") {
-                const activeCardId =
-                    active.data.current?.card?.id ??
-                    active.data.current?.task?.project_card_id;
+                const type = container.data.current?.type;
 
-                return (
-                    container.data.current?.type === "task" &&
-                    (container.data.current?.card?.id ??
-                        container.data.current?.task?.project_card_id) ===
-                        activeCardId
-                );
+                // Allow dropping onto another column's tasks or onto the
+                // column itself (e.g. empty columns / empty space below tasks).
+                return type === "task" || type === "column";
             }
 
             return true;
@@ -169,30 +177,157 @@ export default function Show({ project }) {
         }
 
         if (type === "task") {
-            setActiveTaskId(
+            const taskId =
                 active.data.current?.task?.id ??
-                    active.data.current?.taskId ??
-                    null,
-            );
+                active.data.current?.taskId ??
+                null;
+
+            setActiveTaskId(taskId);
+
+            const location = findTaskLocation(cards, taskId);
+
+            if (location) {
+                dragOriginRef.current = {
+                    taskId,
+                    cardId: location.card.id,
+                    index: location.index,
+                    cards,
+                };
+            }
         }
     };
 
     const handleDragCancel = () => {
+        if (dragOriginRef.current?.cards) {
+            setCards(dragOriginRef.current.cards);
+        }
+
         setActiveCardId(null);
         setActiveTaskId(null);
+        dragOriginRef.current = null;
+    };
+
+    const handleDragOver = ({ active, over }) => {
+        if (active.data.current?.type !== "task" || !over) {
+            return;
+        }
+
+        const overType = over.data.current?.type;
+
+        if (overType !== "task" && overType !== "column") {
+            return;
+        }
+
+        const taskId =
+            active.data.current?.task?.id ??
+            active.data.current?.taskId ??
+            null;
+
+        const location = findTaskLocation(cards, taskId);
+
+        if (!location) {
+            return;
+        }
+
+        const destinationCardId =
+            overType === "column"
+                ? over.data.current?.card?.id
+                : over.data.current?.task?.project_card_id;
+
+        if (!destinationCardId) {
+            return;
+        }
+
+        const sourceCardId = location.card.id;
+        const sourceTasks = location.card.tasks ?? [];
+
+        if (sourceCardId === destinationCardId) {
+            if (overType !== "task") {
+                return;
+            }
+
+            const overIndex = sourceTasks.findIndex(
+                (task) => task.id === over.data.current?.task?.id,
+            );
+
+            if (overIndex === -1 || overIndex === location.index) {
+                return;
+            }
+
+            const reorderedTasks = arrayMove(
+                sourceTasks,
+                location.index,
+                overIndex,
+            );
+
+            setCards(
+                cards.map((card) =>
+                    card.id === sourceCardId
+                        ? { ...card, tasks: reorderedTasks }
+                        : card,
+                ),
+            );
+
+            return;
+        }
+
+        const destinationCard = cards.find(
+            (card) => card.id === destinationCardId,
+        );
+
+        if (!destinationCard) {
+            return;
+        }
+
+        const destinationTasks = destinationCard.tasks ?? [];
+        const destinationIndex =
+            overType === "task"
+                ? destinationTasks.findIndex(
+                      (task) => task.id === over.data.current?.task?.id,
+                  )
+                : destinationTasks.length;
+
+        if (destinationIndex === -1) {
+            return;
+        }
+
+        const nextSourceTasks = [...sourceTasks];
+        const [movedTask] = nextSourceTasks.splice(location.index, 1);
+
+        const nextDestinationTasks = [...destinationTasks];
+        nextDestinationTasks.splice(destinationIndex, 0, {
+            ...movedTask,
+            project_card_id: destinationCardId,
+        });
+
+        setCards(
+            cards.map((card) => {
+                if (card.id === sourceCardId) {
+                    return { ...card, tasks: nextSourceTasks };
+                }
+
+                if (card.id === destinationCardId) {
+                    return { ...card, tasks: nextDestinationTasks };
+                }
+
+                return card;
+            }),
+        );
     };
 
     const handleDragEnd = ({ active, over }) => {
         const type = active.data.current?.type;
+        const origin = dragOriginRef.current;
 
         setActiveCardId(null);
         setActiveTaskId(null);
-
-        if (!over || active.id === over.id) {
-            return;
-        }
+        dragOriginRef.current = null;
 
         if (type === "column") {
+            if (!over || active.id === over.id) {
+                return;
+            }
+
             const activeColumnId = active.data.current?.card?.id;
             const overColumnId = over.data.current?.card?.id;
 
@@ -228,67 +363,121 @@ export default function Show({ project }) {
             return;
         }
 
-        if (type === "task") {
-            const activeTaskData = active.data.current?.task;
-            const overType = over.data.current?.type;
+        if (type !== "task") {
+            return;
+        }
 
-            if (!activeTaskData || overType !== "task") {
-                return;
+        const taskId =
+            active.data.current?.task?.id ??
+            active.data.current?.taskId ??
+            null;
+
+        if (!taskId) {
+            return;
+        }
+
+        // Dropped outside every droppable: restore the pre-drag layout.
+        if (!over) {
+            if (origin?.cards) {
+                setCards(origin.cards);
             }
 
-            const sourceCardId =
-                active.data.current?.card?.id ?? activeTaskData.project_card_id;
-            const destinationCardId =
-                over.data.current?.card?.id ??
-                over.data.current?.task?.project_card_id;
+            return;
+        }
 
-            // Within-column only for now.
-            if (!sourceCardId || sourceCardId !== destinationCardId) {
-                return;
-            }
+        const location = findTaskLocation(cards, taskId);
 
-            const sourceColumnIndex = cards.findIndex(
-                (card) => card.id === sourceCardId,
-            );
+        if (!location) {
+            return;
+        }
 
-            if (sourceColumnIndex === -1) {
-                return;
-            }
+        const overType = over.data.current?.type;
 
-            const sourceTasks = cards[sourceColumnIndex].tasks ?? [];
-            const oldIndex = sourceTasks.findIndex(
-                (task) => task.id === activeTaskData.id,
-            );
-            const newIndex = sourceTasks.findIndex(
+        if (overType !== "task" && overType !== "column") {
+            return;
+        }
+
+        let finalCardId = location.card.id;
+        let finalTasks = location.card.tasks ?? [];
+        let finalIndex = location.index;
+        let nextCards = cards;
+
+        if (overType === "task") {
+            const overIndex = finalTasks.findIndex(
                 (task) => task.id === over.data.current?.task?.id,
             );
 
-            if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
-                return;
+            if (overIndex !== -1 && overIndex !== finalIndex) {
+                finalTasks = arrayMove(finalTasks, finalIndex, overIndex);
+                finalIndex = overIndex;
+                nextCards = cards.map((card) =>
+                    card.id === finalCardId
+                        ? { ...card, tasks: finalTasks }
+                        : card,
+                );
+            }
+        } else {
+            const overCardId = over.data.current?.card?.id;
+
+            if (overCardId && overCardId !== finalCardId) {
+                const destinationCard = cards.find(
+                    (card) => card.id === overCardId,
+                );
+
+                if (destinationCard) {
+                    const nextSourceTasks = [...finalTasks];
+                    const [movedTask] = nextSourceTasks.splice(finalIndex, 1);
+
+                    const nextDestinationTasks = [
+                        ...(destinationCard.tasks ?? []),
+                        { ...movedTask, project_card_id: overCardId },
+                    ];
+
+                    finalIndex = nextDestinationTasks.length - 1;
+                    finalCardId = overCardId;
+                    nextCards = cards.map((card) => {
+                        if (card.id === location.card.id) {
+                            return { ...card, tasks: nextSourceTasks };
+                        }
+
+                        if (card.id === overCardId) {
+                            return { ...card, tasks: nextDestinationTasks };
+                        }
+
+                        return card;
+                    });
+                }
+            }
+        }
+
+        const unchanged =
+            origin &&
+            origin.cardId === finalCardId &&
+            origin.index === finalIndex;
+
+        if (unchanged) {
+            if (origin?.cards) {
+                setCards(origin.cards);
             }
 
-            const previousCards = cards;
-            const reorderedTasks = arrayMove(sourceTasks, oldIndex, newIndex);
-            const reorderedCards = cards.map((card) =>
-                card.id === sourceCardId
-                    ? { ...card, tasks: reorderedTasks }
-                    : card,
-            );
-
-            setCards(reorderedCards);
-
-            router.patch(
-                route("tasks.move", activeTaskData.id),
-                {
-                    project_card_id: sourceCardId,
-                    position: newIndex,
-                },
-                {
-                    preserveScroll: true,
-                    onError: () => setCards(previousCards),
-                },
-            );
+            return;
         }
+
+        if (nextCards !== cards) {
+            setCards(nextCards);
+        }
+
+        router.patch(
+            route("tasks.move", taskId),
+            {
+                project_card_id: finalCardId,
+                position: finalIndex,
+            },
+            {
+                preserveScroll: true,
+                onError: () => setCards(origin?.cards ?? cards),
+            },
+        );
     };
 
     return (
@@ -331,6 +520,7 @@ export default function Show({ project }) {
                     sensors={sensors}
                     collisionDetection={collisionDetection}
                     onDragStart={handleDragStart}
+                    onDragOver={handleDragOver}
                     onDragEnd={handleDragEnd}
                     onDragCancel={handleDragCancel}
                 >
