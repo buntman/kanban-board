@@ -25,6 +25,15 @@ export default function Register() {
         <GuestLayout>
             <Head title="Register" />
 
+            <div className="mb-6">
+                <h1 className="text-2xl font-bold tracking-tight text-gray-900">
+                    Create an account
+                </h1>
+                <p className="mt-2 text-sm text-gray-600">
+                    Get started and organize your work in one place.
+                </p>
+            </div>
+
             <form onSubmit={submit}>
                 <div>
                     <InputLabel htmlFor="name" value="Name" />
