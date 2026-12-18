@@ -12,6 +12,7 @@ import {
     SortableContext,
     arrayMove,
     horizontalListSortingStrategy,
+    verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import TaskForm from "./Partials/TaskForm";
 import TaskItem from "./Partials/Item";
@@ -26,6 +27,7 @@ export default function Show({ project }) {
     const [isDeletingCard, setIsDeletingCard] = useState(false);
     const [taskDetailsId, setTaskDetailsId] = useState(null);
     const [activeCardId, setActiveCardId] = useState(null);
+    const [activeTaskId, setActiveTaskId] = useState(null);
     const isSavingCard = useRef(false);
 
     const { data, setData, post, processing, errors, clearErrors, reset } =
@@ -44,21 +46,61 @@ export default function Show({ project }) {
         useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
     );
 
+    const columnDndId = (id) => `column-${id}`;
+    const taskDndId = (id) => `task-${id}`;
+
+    const collisionDetection = ({ active, droppableContainers, ...args }) => {
+        const activeType = active.data.current?.type;
+
+        const filtered = droppableContainers.filter((container) => {
+            if (activeType === "column") {
+                return container.data.current?.type === "column";
+            }
+
+            if (activeType === "task") {
+                const activeCardId =
+                    active.data.current?.card?.id ??
+                    active.data.current?.task?.project_card_id;
+
+                return (
+                    container.data.current?.type === "task" &&
+                    (container.data.current?.card?.id ??
+                        container.data.current?.task?.project_card_id) ===
+                        activeCardId
+                );
+            }
+
+            return true;
+        });
+
+        return closestCenter({
+            active,
+            droppableContainers: filtered,
+            ...args,
+        });
+    };
+
     // Find which column contains the task
     const selectedCard = taskDetailsId
         ? (cards.find((card) =>
-            (card.tasks ?? []).some((task) => task.id === taskDetailsId),
-        ) ?? null)
+              (card.tasks ?? []).some((task) => task.id === taskDetailsId),
+          ) ?? null)
         : null;
 
     // Grab the task object from that column
     const selectedTask = taskDetailsId
         ? (selectedCard?.tasks?.find((task) => task.id === taskDetailsId) ??
-            null)
+          null)
         : null;
 
     const activeCard = activeCardId
         ? (cards.find((card) => card.id === activeCardId) ?? null)
+        : null;
+
+    const activeTask = activeTaskId
+        ? (cards
+              .flatMap((card) => card.tasks ?? [])
+              .find((task) => task.id === activeTaskId) ?? null)
         : null;
 
     const openCreateCard = () => {
@@ -119,40 +161,134 @@ export default function Show({ project }) {
     };
 
     const handleDragStart = ({ active }) => {
-        setActiveCardId(active.id);
+        const type = active.data.current?.type;
+
+        if (type === "column") {
+            setActiveCardId(active.data.current?.card?.id ?? null);
+            return;
+        }
+
+        if (type === "task") {
+            setActiveTaskId(
+                active.data.current?.task?.id ??
+                    active.data.current?.taskId ??
+                    null,
+            );
+        }
     };
 
     const handleDragCancel = () => {
         setActiveCardId(null);
+        setActiveTaskId(null);
     };
 
     const handleDragEnd = ({ active, over }) => {
+        const type = active.data.current?.type;
+
         setActiveCardId(null);
+        setActiveTaskId(null);
 
         if (!over || active.id === over.id) {
             return;
         }
 
-        const oldIndex = cards.findIndex((card) => card.id === active.id);
-        const newIndex = cards.findIndex((card) => card.id === over.id);
+        if (type === "column") {
+            const activeColumnId = active.data.current?.card?.id;
+            const overColumnId = over.data.current?.card?.id;
 
-        if (oldIndex === -1 || newIndex === -1) {
+            if (!activeColumnId || !overColumnId) {
+                return;
+            }
+
+            const oldIndex = cards.findIndex(
+                (card) => card.id === activeColumnId,
+            );
+            const newIndex = cards.findIndex(
+                (card) => card.id === overColumnId,
+            );
+
+            if (oldIndex === -1 || newIndex === -1) {
+                return;
+            }
+
+            const previousCards = cards;
+            const reorderedCards = arrayMove(cards, oldIndex, newIndex);
+
+            setCards(reorderedCards);
+
+            router.patch(
+                route("project-cards.move", activeColumnId),
+                { position: newIndex },
+                {
+                    preserveScroll: true,
+                    onError: () => setCards(previousCards),
+                },
+            );
+
             return;
         }
 
-        const previousCards = cards;
-        const reorderedCards = arrayMove(cards, oldIndex, newIndex);
+        if (type === "task") {
+            const activeTaskData = active.data.current?.task;
+            const overType = over.data.current?.type;
 
-        setCards(reorderedCards);
+            if (!activeTaskData || overType !== "task") {
+                return;
+            }
 
-        router.patch(
-            route("project-cards.move", active.id),
-            { position: newIndex },
-            {
-                preserveScroll: true,
-                onError: () => setCards(previousCards),
-            },
-        );
+            const sourceCardId =
+                active.data.current?.card?.id ?? activeTaskData.project_card_id;
+            const destinationCardId =
+                over.data.current?.card?.id ??
+                over.data.current?.task?.project_card_id;
+
+            // Within-column only for now.
+            if (!sourceCardId || sourceCardId !== destinationCardId) {
+                return;
+            }
+
+            const sourceColumnIndex = cards.findIndex(
+                (card) => card.id === sourceCardId,
+            );
+
+            if (sourceColumnIndex === -1) {
+                return;
+            }
+
+            const sourceTasks = cards[sourceColumnIndex].tasks ?? [];
+            const oldIndex = sourceTasks.findIndex(
+                (task) => task.id === activeTaskData.id,
+            );
+            const newIndex = sourceTasks.findIndex(
+                (task) => task.id === over.data.current?.task?.id,
+            );
+
+            if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
+                return;
+            }
+
+            const previousCards = cards;
+            const reorderedTasks = arrayMove(sourceTasks, oldIndex, newIndex);
+            const reorderedCards = cards.map((card) =>
+                card.id === sourceCardId
+                    ? { ...card, tasks: reorderedTasks }
+                    : card,
+            );
+
+            setCards(reorderedCards);
+
+            router.patch(
+                route("tasks.move", activeTaskData.id),
+                {
+                    project_card_id: sourceCardId,
+                    position: newIndex,
+                },
+                {
+                    preserveScroll: true,
+                    onError: () => setCards(previousCards),
+                },
+            );
+        }
     };
 
     return (
@@ -193,13 +329,13 @@ export default function Show({ project }) {
             <main className="flex-1 p-8 overflow-x-auto flex items-start space-x-6">
                 <DndContext
                     sensors={sensors}
-                    collisionDetection={closestCenter}
+                    collisionDetection={collisionDetection}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
                     onDragCancel={handleDragCancel}
                 >
                     <SortableContext
-                        items={cards.map((card) => card.id)}
+                        items={cards.map((card) => columnDndId(card.id))}
                         strategy={horizontalListSortingStrategy}
                     >
                         {cards.map((card) => (
@@ -214,15 +350,22 @@ export default function Show({ project }) {
                                 }
                             >
                                 <div className="flex-1 overflow-y-auto space-y-3 pr-1">
-                                    {(card.tasks ?? []).map((task) => (
-                                        <TaskItem
-                                            key={task.id}
-                                            task={task}
-                                            onOpen={() =>
-                                                setTaskDetailsId(task.id)
-                                            }
-                                        />
-                                    ))}
+                                    <SortableContext
+                                        items={(card.tasks ?? []).map((task) =>
+                                            taskDndId(task.id),
+                                        )}
+                                        strategy={verticalListSortingStrategy}
+                                    >
+                                        {(card.tasks ?? []).map((task) => (
+                                            <TaskItem
+                                                key={task.id}
+                                                task={task}
+                                                onOpen={() =>
+                                                    setTaskDetailsId(task.id)
+                                                }
+                                            />
+                                        ))}
+                                    </SortableContext>
                                     {(!card.tasks ||
                                         card.tasks.length === 0) && (
                                         <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-lg">
@@ -270,6 +413,12 @@ export default function Show({ project }) {
 
                                 <TaskForm card={activeCard} />
                             </Column>
+                        ) : activeTask ? (
+                            <TaskItem
+                                task={activeTask}
+                                overlay
+                                onOpen={() => {}}
+                            />
                         ) : null}
                     </DragOverlay>
                 </DndContext>
@@ -321,11 +470,13 @@ export default function Show({ project }) {
                 title="Delete column?"
                 message={
                     cardToDelete
-                        ? `"${cardToDelete.name}" and its ${cardToDelete.tasks?.length ?? 0
-                        } ${(cardToDelete.tasks?.length ?? 0) === 1
-                            ? "task"
-                            : "tasks"
-                        } will be permanently deleted.`
+                        ? `"${cardToDelete.name}" and its ${
+                              cardToDelete.tasks?.length ?? 0
+                          } ${
+                              (cardToDelete.tasks?.length ?? 0) === 1
+                                  ? "task"
+                                  : "tasks"
+                          } will be permanently deleted.`
                         : ""
                 }
                 confirmLabel="Delete column"

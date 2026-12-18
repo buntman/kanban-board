@@ -10,8 +10,8 @@ export default function Column({ card, overlay = false, header, children }) {
         transition,
         isDragging,
     } = useSortable({
-        id: card.id,
-        data: { type: "column" },
+        id: `column-${card.id}`,
+        data: { type: "column", card },
     });
 
     const style = {
