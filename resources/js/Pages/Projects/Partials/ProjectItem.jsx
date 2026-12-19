@@ -56,7 +56,7 @@ export default function ProjectItem({ project }) {
     };
 
     return (
-        <div className="bg-white p-6 rounded-lg shadow border hover:shadow-md transition">
+        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition hover:shadow-md">
             {isEditing ? (
                 <form onSubmit={submit} className="space-y-3">
                     <div>
