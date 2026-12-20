@@ -24,7 +24,7 @@ export default function Column({ card, overlay = false, header, children }) {
             ref={setNodeRef}
             style={style}
             {...attributes}
-            className={`w-80 bg-gray-100 rounded-xl p-4 flex-shrink-0 flex flex-col max-h-[80vh] shadow-sm border transition ${
+            className={`w-96 bg-gray-100 rounded-xl p-4 flex-shrink-0 flex flex-col max-h-[80vh] shadow-sm border transition ${
                 isDragging ? "opacity-40" : ""
             } ${overlay ? "shadow-xl ring-2 ring-indigo-300" : ""}`}
         >

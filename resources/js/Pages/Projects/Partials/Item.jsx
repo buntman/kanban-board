@@ -19,16 +19,16 @@ function TaskView({
             {...attributes}
             {...listeners}
             onClick={onOpen}
-            className={`w-full text-left bg-white p-4 rounded-lg shadow-sm border hover:shadow hover:border-indigo-300 transition-shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
+            className={`w-full rounded-lg border bg-white p-5 text-left shadow-sm transition-shadow hover:border-indigo-300 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                 isDragging ? "opacity-40" : ""
             } ${
                 overlay
-                    ? "shadow-xl ring-2 ring-indigo-300 cursor-grabbing"
+                    ? "cursor-grabbing shadow-xl ring-2 ring-indigo-300"
                     : "cursor-grab"
             }`}
         >
             <span
-                className={`block font-medium text-sm break-words ${
+                className={`block truncate text-sm font-semibold ${
                     task.is_completed
                         ? "text-gray-400 line-through"
                         : "text-gray-800"
@@ -36,11 +36,10 @@ function TaskView({
             >
                 {task.name}
             </span>
-            {task.description && (
-                <span className="block text-gray-500 text-xs mt-1 whitespace-pre-line max-h-8 overflow-hidden">
-                    {task.description}
-                </span>
-            )}
+            <p className="mt-3 max-h-10 overflow-hidden whitespace-pre-line text-sm leading-5 text-gray-500">
+                {task.description || "No description provided."}
+            </p>
+            <div className="mt-3 border-t border-gray-200" />
         </button>
     );
 }
