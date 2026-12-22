@@ -9,18 +9,11 @@ export default function ProjectItem({ project }) {
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
 
-    const {
-        data,
-        setData,
-        patch,
-        processing,
-        errors,
-        reset,
-        clearErrors,
-    } = useForm({
-        name: project.name,
-        description: project.description ?? "",
-    });
+    const { data, setData, patch, processing, errors, reset, clearErrors } =
+        useForm({
+            name: project.name,
+            description: project.description ?? "",
+        });
 
     const startEditing = () => {
         setData({
@@ -123,11 +116,11 @@ export default function ProjectItem({ project }) {
                         href={route("projects.show", project.id)}
                         className="flex min-w-0 flex-1 flex-col"
                     >
-                        <h3 className="line-clamp-2 text-lg font-semibold text-gray-800">
+                        <h3 className="type-section-title line-clamp-2">
                             {project.name}
                         </h3>
-                        <p className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm text-gray-500">
-                            {project.description || "No description provided."}
+                        <p className="type-description mt-1 line-clamp-2 min-h-[2.5rem]">
+                            {project.description || "No Description"}
                         </p>
                     </Link>
 

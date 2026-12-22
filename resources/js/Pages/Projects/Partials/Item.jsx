@@ -19,27 +19,24 @@ function TaskView({
             {...attributes}
             {...listeners}
             onClick={onOpen}
-            className={`w-full rounded-lg border bg-white p-5 text-left shadow-sm transition-shadow hover:border-indigo-300 hover:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
-                isDragging ? "opacity-40" : ""
-            } ${
-                overlay
-                    ? "cursor-grabbing shadow-xl ring-2 ring-indigo-300"
-                    : "cursor-grab"
-            }`}
+            className={`w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${isDragging ? "opacity-40" : ""
+                } ${overlay ? "cursor-grabbing" : "cursor-grab"}`}
         >
-            <span
-                className={`block truncate text-sm font-semibold ${
-                    task.is_completed
-                        ? "text-gray-400 line-through"
-                        : "text-gray-800"
-                }`}
+            <div
+                className={`rounded-lg border border-gray-100 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-300 hover:ring-1 hover:ring-indigo-200 hover:shadow-md ${overlay ? "shadow-xl ring-2 ring-indigo-300" : ""
+                    }`}
             >
-                {task.name}
-            </span>
-            <p className="mt-3 max-h-10 overflow-hidden whitespace-pre-line text-sm leading-5 text-gray-500">
-                {task.description || "No description provided."}
-            </p>
-            <div className="mt-3 border-t border-gray-200" />
+                <span
+                    className={`type-card-title block truncate ${task.is_completed ? "text-gray-400 line-through" : ""
+                        }`}
+                >
+                    {task.name}
+                </span>
+                <p className="type-description mt-3 max-h-10 overflow-hidden whitespace-pre-line">
+                    {task.description || "No description"}
+                </p>
+                <div className="mt-3 border-t border-gray-200" />
+            </div>
         </button>
     );
 }

@@ -18,8 +18,8 @@ export default function CardMenu({ onRename, onDelete }) {
                         <path
                             strokeLinecap="round"
                             strokeLinejoin="round"
-                            strokeWidth="2"
-                            d="M5 12h.01M12 12h.01M19 12h.01"
+                            strokeWidth="3"
+                            d="M7 12h.01M12 12h.01M17 12h.01"
                         />
                     </svg>
                 </button>
