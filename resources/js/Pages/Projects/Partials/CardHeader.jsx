@@ -82,7 +82,7 @@ export default function CardHeader({ card, onDelete }) {
                 </form>
             ) : (
                 <>
-                    <h3 className="font-semibold text-gray-700 flex-1 min-w-0 break-words">
+                    <h3 className="type-section-title min-w-0 flex-1 break-words">
                         {card.name}
                     </h3>
                     <div className="flex items-center space-x-2 flex-shrink-0">

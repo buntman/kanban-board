@@ -36,7 +36,7 @@ export default function TaskForm({ card }) {
             <button
                 type="button"
                 onClick={() => setIsOpen(true)}
-                className="mt-4 w-full py-2 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 rounded-lg text-sm font-medium transition"
+                className="mt-4 w-full py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg text-sm font-medium transition"
             >
                 + Add a card
             </button>

@@ -1,3 +1,41 @@
+@import url("https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap");
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    body {
+        font-family: "Lexend", sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        font-weight: 400;
+        color: #333333;
+    }
+}
+
+@layer components {
+    .type-page-title {
+        @apply text-[18px] font-normal leading-tight text-black;
+    }
+
+    .type-section-title {
+        @apply text-[18px] font-normal leading-tight text-black;
+    }
+
+    .type-card-title {
+        @apply text-[16px] font-normal leading-tight text-black;
+    }
+
+    .type-body {
+        @apply text-[14px] font-normal leading-[1.6] text-[#333333];
+    }
+
+    .type-description {
+        @apply text-[13px] font-normal leading-5 text-[#666666];
+    }
+
+    .type-label {
+        @apply text-[16px] font-normal leading-5 text-[#333333];
+    }
+}

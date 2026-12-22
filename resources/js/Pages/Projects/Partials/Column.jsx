@@ -24,17 +24,21 @@ export default function Column({ card, overlay = false, header, children }) {
             ref={setNodeRef}
             style={style}
             {...attributes}
-            className={`w-80 bg-gray-100 rounded-xl p-4 flex-shrink-0 flex flex-col max-h-[80vh] shadow-sm border transition ${
-                isDragging ? "opacity-40" : ""
-            } ${overlay ? "shadow-xl ring-2 ring-indigo-300" : ""}`}
+            className={`w-96 flex-shrink-0 ${isDragging ? "opacity-40" : ""}`}
         >
             <div
-                {...listeners}
-                className={overlay ? "cursor-grabbing" : "cursor-grab"}
+                className={`flex max-h-[80vh] flex-col rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-md ${
+                    overlay ? "shadow-xl ring-2 ring-indigo-300" : ""
+                }`}
             >
-                {header}
+                <div
+                    {...listeners}
+                    className={overlay ? "cursor-grabbing" : "cursor-grab"}
+                >
+                    {header}
+                </div>
+                {children}
             </div>
-            {children}
         </div>
     );
 }
