@@ -82,7 +82,7 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
         >
             <div className="p-8">
                 <div className="flex items-start justify-between gap-4">
-                    <p className="min-w-0 text-xs font-semibold uppercase tracking-wider text-gray-400 break-words">
+                    <p className="type-label min-w-0 break-words text-gray-400">
                         Column
                         <span className="mx-1.5 text-gray-300">·</span>
                         <span className="text-indigo-600">{columnName}</span>
@@ -142,9 +142,9 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                         <div>
                             <label
                                 htmlFor="task-name"
-                                className="block text-xs font-semibold uppercase tracking-wider text-gray-500"
+                                className="type-label block"
                             >
-                                Task name
+                                Card name
                             </label>
                             <input
                                 id="task-name"
@@ -154,7 +154,7 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                                     setData("name", e.target.value)
                                 }
                                 autoFocus
-                                className="mt-2 block w-full rounded-md border-gray-300 text-l font-semibold shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                className="mt-2 block w-full rounded-md border-gray-300 card-name shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                             />
                             <InputError
                                 message={errors.name}
@@ -165,7 +165,7 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                         <div className="mt-5">
                             <label
                                 htmlFor="task-description"
-                                className="block text-xs font-semibold uppercase tracking-wider text-gray-500"
+                                className="type-label block"
                             >
                                 Description
                             </label>
@@ -224,22 +224,20 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                                 </span>
                             )}
 
-                            <h2 className="min-w-0 text-l font-semibold leading-tight text-gray-900 break-words">
+                            <h2 className="min-w-0 break-words card-title">
                                 {task.name}
                             </h2>
                         </div>
 
                         <div className="mt-6 border-t border-gray-100 pt-5">
-                            <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                                Description
-                            </h3>
+                            <h3 className="type-label">Description</h3>
                             {task.description ? (
-                                <p className="mt-2 text-sm leading-6 text-gray-700 whitespace-pre-line">
+                                <p className="type-body mt-2 whitespace-pre-line">
                                     {task.description}
                                 </p>
                             ) : (
-                                <p className="mt-2 text-sm italic text-gray-400">
-                                    No description.
+                                <p className="type-description mt-2 italic text-gray-400">
+                                    No description
                                 </p>
                             )}
                         </div>

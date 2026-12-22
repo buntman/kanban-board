@@ -505,17 +505,17 @@ export default function Show({ project }) {
                             />
                         </svg>
                     </Link>
-                    <h1 className="text-2xl font-bold text-gray-800">
+                    <h1 className="type-page-title">
                         {project.name}
                     </h1>
                 </div>
-                <div className="text-sm text-gray-500">
+                <div className="type-description">
                     {project.description || "Kanban Workspace"}
                 </div>
             </header>
 
             {/* KANBAN BOARD CONTAINER (Horizontal Scroll) */}
-            <main className="flex-1 p-8 overflow-x-auto flex items-start space-x-6">
+            <main className="flex-1 p-8 overflow-x-auto flex items-start space-x-3">
                 <DndContext
                     sensors={sensors}
                     collisionDetection={collisionDetection}
@@ -539,7 +539,7 @@ export default function Show({ project }) {
                                     />
                                 }
                             >
-                                <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                                <div className="flex-1 overflow-y-auto space-y-3 px-1 pt-1 -mx-1 -mt-1">
                                     <SortableContext
                                         items={(card.tasks ?? []).map((task) =>
                                             taskDndId(task.id),
@@ -559,7 +559,7 @@ export default function Show({ project }) {
                                     {(!card.tasks ||
                                         card.tasks.length === 0) && (
                                         <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-lg">
-                                            <p className="text-xs text-gray-400">
+                                            <p className="text-xs font-medium text-gray-400">
                                                 No cards yet
                                             </p>
                                         </div>
@@ -594,7 +594,7 @@ export default function Show({ project }) {
                                     {(!activeCard.tasks ||
                                         activeCard.tasks.length === 0) && (
                                         <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-lg">
-                                            <p className="text-xs text-gray-400">
+                                            <p className="text-xs font-medium text-gray-400">
                                                 No cards yet
                                             </p>
                                         </div>
@@ -613,7 +613,7 @@ export default function Show({ project }) {
                     </DragOverlay>
                 </DndContext>
 
-                <div className="w-80 flex-shrink-0">
+                <div className="w-96 flex-shrink-0">
                     {!isCreatingCard ? (
                         <button
                             onClick={openCreateCard}
