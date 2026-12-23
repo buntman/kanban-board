@@ -5,6 +5,7 @@ import InputError from "@/Components/InputError";
 import PrimaryButton from "@/Components/PrimaryButton";
 import SecondaryButton from "@/Components/SecondaryButton";
 import DangerButton from "@/Components/DangerButton";
+import TaskCompletionToggle from "./TaskCompletionToggle";
 
 export default function TaskDetailsModal({ task, columnName, onClose }) {
     const [isEditing, setIsEditing] = useState(false);
@@ -201,28 +202,12 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                 ) : (
                     <>
                         <div className="mt-4 flex items-start gap-2">
-                            {task.is_completed && (
-                                <span
-                                    role="img"
-                                    aria-label="Completed"
-                                    title="Completed"
-                                    className="mt-1 flex-shrink-0 text-green-500"
-                                >
-                                    <svg
-                                        className="w-5 h-5"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth="2"
-                                            d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
-                                        />
-                                    </svg>
-                                </span>
-                            )}
+                            <TaskCompletionToggle
+                                checked={!!task.is_completed}
+                                onToggle={toggleComplete}
+                                disabled={isCompleting}
+                                className="mt-1"
+                            />
 
                             <h2 className="min-w-0 break-words card-title">
                                 {task.name}
@@ -274,19 +259,7 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <PrimaryButton
-                                        type="button"
-                                        onClick={toggleComplete}
-                                        disabled={isCompleting}
-                                    >
-                                        {isCompleting
-                                            ? "Updating…"
-                                            : task.is_completed
-                                                ? "Mark as Incomplete"
-                                                : "Mark as Complete"}
-                                    </PrimaryButton>
-
+                                <div className="flex justify-end">
                                     <SecondaryButton
                                         type="button"
                                         onClick={onClose}
