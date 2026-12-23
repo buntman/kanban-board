@@ -1,5 +1,7 @@
+import { router } from "@inertiajs/react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
+import TaskCompletionToggle from "./TaskCompletionToggle";
 
 function TaskView({
     task,
@@ -11,33 +13,65 @@ function TaskView({
     listeners,
     onOpen,
 }) {
+    const toggleComplete = () => {
+        router.patch(
+            route("tasks.update", task.id),
+            { is_completed: !task.is_completed },
+            { preserveScroll: true },
+        );
+    };
+
     return (
-        <button
+        <div
             ref={setNodeRef}
             style={style}
-            type="button"
             {...attributes}
             {...listeners}
-            onClick={onOpen}
-            className={`w-full rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${isDragging ? "opacity-40" : ""
-                } ${overlay ? "cursor-grabbing" : "cursor-grab"}`}
+            className={`group w-full rounded-lg text-left focus-visible:outline-none ${
+                isDragging ? "opacity-40" : ""
+            } ${overlay ? "cursor-grabbing" : "cursor-grab"}`}
         >
             <div
-                className={`rounded-lg border border-gray-100 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-300 hover:ring-1 hover:ring-indigo-200 hover:shadow-md ${overlay ? "shadow-xl ring-2 ring-indigo-300" : ""
-                    }`}
+                className={`cursor-pointer rounded-lg border border-gray-100 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-1 hover:border-indigo-300 hover:shadow-md ${
+                    overlay ? "shadow-xl ring-2 ring-indigo-300" : ""
+                }`}
+                onClick={onOpen}
+                onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget) {
+                        return;
+                    }
+
+                    if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        onOpen?.();
+                    }
+                }}
+                role="button"
+                tabIndex={0}
             >
-                <span
-                    className={`type-card-title block truncate ${task.is_completed ? "text-gray-400 line-through" : ""
+                <div className="flex items-center">
+                    <div
+                        className={`overflow-hidden transition-all duration-200 ${
+                            task.is_completed
+                                ? "mr-2 w-5 opacity-100"
+                                : "mr-0 w-0 opacity-0 group-hover:mr-2 group-hover:w-5 group-hover:opacity-100 [&:has(:focus-visible)]:mr-2 [&:has(:focus-visible)]:w-5 [&:has(:focus-visible)]:opacity-100"
                         }`}
-                >
-                    {task.name}
-                </span>
-                <p className="type-description mt-3 max-h-10 overflow-hidden whitespace-pre-line">
-                    {task.description || "No description"}
-                </p>
-                <div className="mt-3 border-t border-gray-200" />
+                    >
+                        <TaskCompletionToggle
+                            checked={!!task.is_completed}
+                            onToggle={toggleComplete}
+                            disabled={overlay}
+                        />
+                    </div>
+
+                    <div className="min-w-0 flex-1 text-left">
+                        <span className="type-card-title block truncate">
+                            {task.name}
+                        </span>
+                    </div>
+                </div>
             </div>
-        </button>
+        </div>
     );
 }
 
