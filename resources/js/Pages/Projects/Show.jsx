@@ -23,7 +23,9 @@ import TaskDetailsModal from "./Partials/TaskDetailsModal";
 
 const findTaskLocation = (cards, taskId) => {
     for (const card of cards) {
-        const index = (card.tasks ?? []).findIndex((task) => task.id === taskId);
+        const index = (card.tasks ?? []).findIndex(
+            (task) => task.id === taskId,
+        );
 
         if (index !== -1) {
             return { card, index };
@@ -91,14 +93,14 @@ export default function Show({ project }) {
     // Find which column contains the task
     const selectedCard = taskDetailsId
         ? (cards.find((card) =>
-              (card.tasks ?? []).some((task) => task.id === taskDetailsId),
-          ) ?? null)
+            (card.tasks ?? []).some((task) => task.id === taskDetailsId),
+        ) ?? null)
         : null;
 
     // Grab the task object from that column
     const selectedTask = taskDetailsId
         ? (selectedCard?.tasks?.find((task) => task.id === taskDetailsId) ??
-          null)
+            null)
         : null;
 
     const activeCard = activeCardId
@@ -107,8 +109,8 @@ export default function Show({ project }) {
 
     const activeTask = activeTaskId
         ? (cards
-              .flatMap((card) => card.tasks ?? [])
-              .find((task) => task.id === activeTaskId) ?? null)
+            .flatMap((card) => card.tasks ?? [])
+            .find((task) => task.id === activeTaskId) ?? null)
         : null;
 
     const openCreateCard = () => {
@@ -283,8 +285,8 @@ export default function Show({ project }) {
         const destinationIndex =
             overType === "task"
                 ? destinationTasks.findIndex(
-                      (task) => task.id === over.data.current?.task?.id,
-                  )
+                    (task) => task.id === over.data.current?.task?.id,
+                )
                 : destinationTasks.length;
 
         if (destinationIndex === -1) {
@@ -505,9 +507,7 @@ export default function Show({ project }) {
                             />
                         </svg>
                     </Link>
-                    <h1 className="type-page-title">
-                        {project.name}
-                    </h1>
+                    <h1 className="type-page-title">{project.name}</h1>
                 </div>
                 <div className="type-description">
                     {project.description || "Kanban Workspace"}
@@ -556,14 +556,6 @@ export default function Show({ project }) {
                                             />
                                         ))}
                                     </SortableContext>
-                                    {(!card.tasks ||
-                                        card.tasks.length === 0) && (
-                                        <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-lg">
-                                            <p className="text-xs font-medium text-gray-400">
-                                                No cards yet
-                                            </p>
-                                        </div>
-                                    )}
                                 </div>
 
                                 <TaskForm card={card} />
@@ -579,7 +571,7 @@ export default function Show({ project }) {
                                 header={
                                     <CardHeader
                                         card={activeCard}
-                                        onDelete={() => {}}
+                                        onDelete={() => { }}
                                     />
                                 }
                             >
@@ -588,17 +580,9 @@ export default function Show({ project }) {
                                         <TaskItem
                                             key={task.id}
                                             task={task}
-                                            onOpen={() => {}}
+                                            onOpen={() => { }}
                                         />
                                     ))}
-                                    {(!activeCard.tasks ||
-                                        activeCard.tasks.length === 0) && (
-                                        <div className="text-center py-6 border-2 border-dashed border-gray-200 rounded-lg">
-                                            <p className="text-xs font-medium text-gray-400">
-                                                No cards yet
-                                            </p>
-                                        </div>
-                                    )}
                                 </div>
 
                                 <TaskForm card={activeCard} />
@@ -607,7 +591,7 @@ export default function Show({ project }) {
                             <TaskItem
                                 task={activeTask}
                                 overlay
-                                onOpen={() => {}}
+                                onOpen={() => { }}
                             />
                         ) : null}
                     </DragOverlay>
@@ -660,13 +644,11 @@ export default function Show({ project }) {
                 title="Delete column?"
                 message={
                     cardToDelete
-                        ? `"${cardToDelete.name}" and its ${
-                              cardToDelete.tasks?.length ?? 0
-                          } ${
-                              (cardToDelete.tasks?.length ?? 0) === 1
-                                  ? "task"
-                                  : "tasks"
-                          } will be permanently deleted.`
+                        ? `"${cardToDelete.name}" and its ${cardToDelete.tasks?.length ?? 0
+                        } ${(cardToDelete.tasks?.length ?? 0) === 1
+                            ? "task"
+                            : "tasks"
+                        } will be permanently deleted.`
                         : ""
                 }
                 confirmLabel="Delete column"
