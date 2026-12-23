@@ -71,7 +71,7 @@ export default function CardHeader({ card, onDelete }) {
                         onBlur={save}
                         aria-label="Column name"
                         autoFocus
-                        className="w-full text-sm font-semibold rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 border p-1.5"
+                        className="w-full card-name rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 border p-2"
                     />
 
                     {errors.name && (
