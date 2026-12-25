@@ -597,7 +597,7 @@ export default function Show({ project }) {
                     </DragOverlay>
                 </DndContext>
 
-                <div className="w-96 flex-shrink-0">
+                <div className="w-80 flex-shrink-0">
                     {!isCreatingCard ? (
                         <button
                             onClick={openCreateCard}
