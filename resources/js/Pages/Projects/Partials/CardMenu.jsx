@@ -6,7 +6,8 @@ export default function CardMenu({ onRename, onDelete }) {
             <Dropdown.Trigger>
                 <button
                     type="button"
-                    aria-label="Card options"
+                    aria-label="List actions"
+                    title="List actions"
                     className="text-black hover:text-gray-600 p-1 rounded transition"
                 >
                     <svg

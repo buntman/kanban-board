@@ -36,7 +36,7 @@ export default function TaskForm({ card }) {
             <button
                 type="button"
                 onClick={() => setIsOpen(true)}
-                className="mt-4 w-full py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg text-sm font-medium transition"
+                className="w-full py-2 bg-blue-600 text-white hover:bg-blue-700 rounded-lg text-sm font-medium transition"
             >
                 + Add a card
             </button>
@@ -44,7 +44,15 @@ export default function TaskForm({ card }) {
     }
 
     return (
-        <form onSubmit={submit} className="mt-4 space-y-2">
+        <form
+            onSubmit={submit}
+            className="space-y-2"
+            onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) {
+                    close();
+                }
+            }}
+        >
             <input
                 type="text"
                 value={data.name}
@@ -53,8 +61,10 @@ export default function TaskForm({ card }) {
                     if (e.key === "Enter") {
                         submit(e);
                     }
+                    if (e.key === "Escape") {
+                        close();
+                    }
                 }}
-                onBlur={close}
                 placeholder="Enter card name..."
                 aria-label="Task name"
                 autoFocus
@@ -64,6 +74,24 @@ export default function TaskForm({ card }) {
             {errors.name && (
                 <div className="text-red-500 text-xs">{errors.name}</div>
             )}
+
+            <div className="flex items-center gap-2">
+                <button
+                    type="submit"
+                    disabled={processing || !data.name.trim()}
+                    className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:opacity-50"
+                >
+                    Add card
+                </button>
+                <button
+                    type="button"
+                    onClick={close}
+                    aria-label="Cancel"
+                    className="rounded-lg px-2 py-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
+                >
+                    X
+                </button>
+            </div>
         </form>
     );
 }

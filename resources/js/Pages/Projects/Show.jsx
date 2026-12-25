@@ -556,9 +556,9 @@ export default function Show({ project }) {
                                             />
                                         ))}
                                     </SortableContext>
-                                </div>
 
-                                <TaskForm card={card} />
+                                    <TaskForm card={card} />
+                                </div>
                             </Column>
                         ))}
                     </SortableContext>
@@ -575,7 +575,7 @@ export default function Show({ project }) {
                                     />
                                 }
                             >
-                                <div className="flex-1 overflow-y-auto space-y-3 pr-1">
+                                <div className="flex-1 overflow-y-auto space-y-3 px-1 pt-1 -mx-1 -mt-1">
                                     {(activeCard.tasks ?? []).map((task) => (
                                         <TaskItem
                                             key={task.id}
@@ -583,9 +583,9 @@ export default function Show({ project }) {
                                             onOpen={() => { }}
                                         />
                                     ))}
-                                </div>
 
-                                <TaskForm card={activeCard} />
+                                    <TaskForm card={activeCard} />
+                                </div>
                             </Column>
                         ) : activeTask ? (
                             <TaskItem
