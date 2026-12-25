@@ -71,10 +71,6 @@ php artisan test
 ## Roadmap
 
 - Link projects to their owner and add authorization
-- Edit and delete projects, columns, and tasks
-- Drag and drop tasks between columns (using `position`)
-- Complete/total counts per column and a real dashboard
-- API endpoints for cards and tasks
 
 ## License
 
