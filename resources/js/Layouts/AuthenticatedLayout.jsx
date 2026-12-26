@@ -5,10 +5,78 @@ import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+function UserAvatar({ user, className = 'h-8 w-8' }) {
+    if (user.profile_photo_url) {
+        return (
+            <img
+                src={user.profile_photo_url}
+                alt=""
+                className={`${className} rounded-full object-cover`}
+            />
+        );
+    }
+
+    return (
+        <span
+            className={`${className} inline-flex items-center justify-center rounded-full bg-gray-100 text-gray-400 ring-1 ring-gray-200`}
+        >
+            <svg
+                className="h-5 w-5"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+            >
+                <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"
+                />
+            </svg>
+        </span>
+    );
+}
+
+function UserMenu({ user }) {
+    return (
+        <div className="flex items-center gap-3">
+            <Dropdown>
+                <Dropdown.Trigger>
+                    <button
+                        type="button"
+                        title="Account"
+                        aria-label="Account"
+                        className="rounded-full transition focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                    >
+                        <UserAvatar user={user} />
+                    </button>
+                </Dropdown.Trigger>
+
+                <Dropdown.Content>
+                    <Dropdown.Link href={route('profile.edit')}>
+                        Profile
+                    </Dropdown.Link>
+                    <Dropdown.Link
+                        href={route('logout')}
+                        method="post"
+                        as="button"
+                    >
+                        Log Out
+                    </Dropdown.Link>
+                </Dropdown.Content>
+            </Dropdown>
+
+            <span className="text-sm font-medium text-gray-700">
+                {user.name}
+            </span>
+        </div>
+    );
+}
+
 export default function AuthenticatedLayout({
     header,
     children,
-    showBrand = true,
     showPrimaryNav = true,
 }) {
     const user = usePage().props.auth.user;
@@ -22,16 +90,14 @@ export default function AuthenticatedLayout({
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="flex h-16 justify-between">
                         <div className="flex">
-                            {showBrand && (
-                                <div className="flex shrink-0 items-center">
-                                    <Link
-                                        href={route('projects.index')}
-                                        className="text-lg font-semibold tracking-tight text-gray-900"
-                                    >
-                                        Kanban Board
-                                    </Link>
-                                </div>
-                            )}
+                            <div className="flex shrink-0 items-center">
+                                <Link
+                                    href={route('projects.index')}
+                                    className="text-lg font-semibold tracking-tight text-gray-900"
+                                >
+                                    Kanban Board
+                                </Link>
+                            </div>
 
                             {showPrimaryNav && (
                                 <div className="hidden space-x-8 sm:-my-px sm:ms-10 sm:flex">
@@ -43,99 +109,11 @@ export default function AuthenticatedLayout({
                                     </NavLink>
                                 </div>
                             )}
-
-                            {!showBrand && !showPrimaryNav && (
-                                <div className="hidden sm:flex sm:items-center">
-                                    <Dropdown>
-                                        <Dropdown.Trigger>
-                                            <span className="inline-flex rounded-md">
-                                                <button
-                                                    type="button"
-                                                    className="inline-flex items-center rounded-md border border-transparent bg-white px-3 py-2 text-sm font-medium leading-4 text-gray-500 transition duration-150 ease-in-out hover:text-gray-700 focus:outline-none"
-                                                >
-                                                    {user.name}
-
-                                                    <svg
-                                                        className="-me-0.5 ms-2 h-4 w-4"
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        viewBox="0 0 20 20"
-                                                        fill="currentColor"
-                                                    >
-                                                        <path
-                                                            fillRule="evenodd"
-                                                            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                                            clipRule="evenodd"
-                                                        />
-                                                    </svg>
-                                                </button>
-                                            </span>
-                                        </Dropdown.Trigger>
-
-                                        <Dropdown.Content align="left">
-                                            <Dropdown.Link
-                                                href={route('profile.edit')}
-                                            >
-                                                Profile
-                                            </Dropdown.Link>
-                                            <Dropdown.Link
-                                                href={route('logout')}
-                                                method="post"
-                                                as="button"
-                                            >
-                                                Log Out
-                                            </Dropdown.Link>
-                                        </Dropdown.Content>
-                                    </Dropdown>
-                                </div>
-                            )}
                         </div>
 
-                        {(showBrand || showPrimaryNav) && (
-                            <div className="hidden sm:ms-6 sm:flex sm:items-center">
-                                <div className="relative ms-3">
-                                    <Dropdown>
-                                        <Dropdown.Trigger>
-                                            <span className="inline-flex rounded-md">
-                                                <button
-                                                    type="button"
-                                                    className="inline-flex items-center rounded-md border border-transparent bg-white px-3 py-2 text-sm font-medium leading-4 text-gray-500 transition duration-150 ease-in-out hover:text-gray-700 focus:outline-none"
-                                                >
-                                                    {user.name}
-
-                                                    <svg
-                                                        className="-me-0.5 ms-2 h-4 w-4"
-                                                        xmlns="http://www.w3.org/2000/svg"
-                                                        viewBox="0 0 20 20"
-                                                        fill="currentColor"
-                                                    >
-                                                        <path
-                                                            fillRule="evenodd"
-                                                            d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                                                            clipRule="evenodd"
-                                                        />
-                                                    </svg>
-                                                </button>
-                                            </span>
-                                        </Dropdown.Trigger>
-
-                                        <Dropdown.Content>
-                                            <Dropdown.Link
-                                                href={route('profile.edit')}
-                                            >
-                                                Profile
-                                            </Dropdown.Link>
-                                            <Dropdown.Link
-                                                href={route('logout')}
-                                                method="post"
-                                                as="button"
-                                            >
-                                                Log Out
-                                            </Dropdown.Link>
-                                        </Dropdown.Content>
-                                    </Dropdown>
-                                </div>
-                            </div>
-                        )}
+                        <div className="hidden sm:ms-6 sm:flex sm:items-center">
+                            <UserMenu user={user} />
+                        </div>
 
                         <div className="-me-2 flex items-center sm:hidden">
                             <button
@@ -198,12 +176,15 @@ export default function AuthenticatedLayout({
                     )}
 
                     <div className="border-t border-gray-200 pb-1 pt-4">
-                        <div className="px-4">
-                            <div className="text-base font-medium text-gray-800">
-                                {user.name}
-                            </div>
-                            <div className="text-sm font-medium text-gray-500">
-                                {user.email}
+                        <div className="flex items-center gap-3 px-4">
+                            <UserAvatar user={user} className="h-10 w-10" />
+                            <div>
+                                <div className="text-base font-medium text-gray-800">
+                                    {user.name}
+                                </div>
+                                <div className="text-sm font-medium text-gray-500">
+                                    {user.email}
+                                </div>
                             </div>
                         </div>
 
