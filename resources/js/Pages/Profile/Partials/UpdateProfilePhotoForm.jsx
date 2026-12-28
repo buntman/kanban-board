@@ -1,3 +1,4 @@
+import ConfirmDialog from '@/Components/ConfirmDialog';
 import InputError from '@/Components/InputError';
 import PrimaryButton from '@/Components/PrimaryButton';
 import SecondaryButton from '@/Components/SecondaryButton';
@@ -8,8 +9,19 @@ export default function UpdateProfilePhotoForm({ className = '' }) {
     const user = usePage().props.auth.user;
     const fileInputRef = useRef(null);
     const [previewUrl, setPreviewUrl] = useState(null);
+    const [confirmingPhotoRemoval, setConfirmingPhotoRemoval] = useState(false);
+    const [isDeletingPhoto, setIsDeletingPhoto] = useState(false);
 
-    const { data, setData, post, processing, errors, recentlySuccessful, reset, clearErrors } = useForm({
+    const {
+        data,
+        setData,
+        post,
+        processing,
+        errors,
+        recentlySuccessful,
+        reset,
+        clearErrors,
+    } = useForm({
         photo: null,
     });
 
@@ -20,6 +32,17 @@ export default function UpdateProfilePhotoForm({ className = '' }) {
             }
         };
     }, [previewUrl]);
+
+    const clearSelection = () => {
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+        }
+        setPreviewUrl(null);
+        reset();
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+    };
 
     const openFilePicker = () => {
         fileInputRef.current?.click();
@@ -51,41 +74,23 @@ export default function UpdateProfilePhotoForm({ className = '' }) {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
-                if (previewUrl) {
-                    URL.revokeObjectURL(previewUrl);
-                }
-                setPreviewUrl(null);
-                reset();
-                if (fileInputRef.current) {
-                    fileInputRef.current.value = '';
-                }
+                clearSelection();
             },
         });
     };
 
     const cancel = () => {
-        if (previewUrl) {
-            URL.revokeObjectURL(previewUrl);
-        }
-        setPreviewUrl(null);
-        reset();
-        if (fileInputRef.current) {
-            fileInputRef.current.value = '';
-        }
+        clearSelection();
     };
 
     const deletePhoto = () => {
         router.delete(route('profile.photo.destroy'), {
             preserveScroll: true,
+            onStart: () => setIsDeletingPhoto(true),
+            onFinish: () => setIsDeletingPhoto(false),
             onSuccess: () => {
-                if (previewUrl) {
-                    URL.revokeObjectURL(previewUrl);
-                }
-                setPreviewUrl(null);
-                reset();
-                if (fileInputRef.current) {
-                    fileInputRef.current.value = '';
-                }
+                clearSelection();
+                setConfirmingPhotoRemoval(false);
             },
         });
     };
@@ -144,18 +149,50 @@ export default function UpdateProfilePhotoForm({ className = '' }) {
                         <SecondaryButton
                             type="button"
                             onClick={openFilePicker}
-                            disabled={processing}
+                            disabled={processing || isDeletingPhoto}
                         >
-                            {user.profile_photo_url ? 'Change photo' : 'Upload photo'}
+                            <span className="inline-flex items-center gap-2">
+                                <svg
+                                    className="h-4 w-4"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="1.5"
+                                    stroke="currentColor"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"
+                                    />
+                                </svg>
+                                {user.profile_photo_url
+                                    ? 'Change photo'
+                                    : 'Upload photo'}
+                            </span>
                         </SecondaryButton>
 
                         {user.profile_photo_url && !previewUrl && (
                             <button
                                 type="button"
-                                onClick={deletePhoto}
-                                disabled={processing}
-                                className="rounded-md px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:opacity-50"
+                                onClick={() => setConfirmingPhotoRemoval(true)}
+                                disabled={processing || isDeletingPhoto}
+                                className="inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 disabled:opacity-50"
                             >
+                                <svg
+                                    className="h-4 w-4"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    strokeWidth="1.5"
+                                    stroke="currentColor"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+                                    />
+                                </svg>
                                 Remove photo
                             </button>
                         )}
@@ -183,6 +220,16 @@ export default function UpdateProfilePhotoForm({ className = '' }) {
                     <p className="text-sm text-gray-600">Saved.</p>
                 )}
             </form>
+
+            <ConfirmDialog
+                show={confirmingPhotoRemoval}
+                title="Remove profile photo?"
+                message="Your profile photo will be removed from your account."
+                confirmLabel="Remove photo"
+                processing={isDeletingPhoto}
+                onConfirm={deletePhoto}
+                onClose={() => setConfirmingPhotoRemoval(false)}
+            />
         </section>
     );
 }
