@@ -86,6 +86,13 @@ export default function CardHeader({ card, onDelete }) {
                         {card.name}
                     </h3>
                     <div className="flex items-center space-x-2 flex-shrink-0">
+                        <span
+                            title="Total cards"
+                            aria-label={`Total cards: ${card.tasks?.length ?? 0}`}
+                            className="text-sm text-gray-500 tabular-nums"
+                        >
+                            {card.tasks?.length ?? 0}
+                        </span>
                         <CardMenu onRename={startEditing} onDelete={onDelete} />
                     </div>
                 </>
