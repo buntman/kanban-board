@@ -89,7 +89,7 @@ export default function CardHeader({ card, onDelete }) {
                         <span
                             title="Total cards"
                             aria-label={`Total cards: ${card.tasks?.length ?? 0}`}
-                            className="text-sm text-gray-500 tabular-nums"
+                            className="text-sm text-gray-900 tabular-nums"
                         >
                             {card.tasks?.length ?? 0}
                         </span>

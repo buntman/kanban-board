@@ -28,7 +28,7 @@ class ProjectController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:100',
-            'description' => 'nullable|string',
+            'description' => 'nullable|string|max:10000',
         ]);
 
         $project = $request->user()->projects()->create($validated);
@@ -62,7 +62,7 @@ class ProjectController extends Controller
 
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:100',
-            'description' => 'sometimes|nullable|string|max:2000',
+            'description' => 'sometimes|nullable|string|max:10000',
         ]);
 
         $project->update($validated);

@@ -215,6 +215,27 @@ class TaskTest extends TestCase
         $this->assertSame('Fix Login', $task->fresh()->name);
     }
 
+    public function test_a_task_description_can_store_markdown_table_content(): void
+    {
+        $project = $this->user->projects()->create(['name' => 'Kanban Development']);
+        $card = $project->projectCards()->create(['name' => 'MVP']);
+        $task = $card->tasks()->create(['name' => 'Interview prep']);
+
+        $table = "| Topic | Notes |\n| --- | --- |\n| Big O | O(n log n) |\n| SQL | Use indexes |";
+        $description = $table.str_repeat("\n- extra note", 200);
+
+        $this->assertGreaterThan(2000, strlen($description));
+
+        $this->patch(route('tasks.update', $task), [
+            'description' => $description,
+        ])->assertRedirect(route('projects.show', $project));
+
+        $task->refresh();
+
+        $this->assertSame($description, $task->description);
+        $this->assertSame('Interview prep', $task->name);
+    }
+
     public function test_a_task_name_cannot_be_emptied(): void
     {
         $project = $this->user->projects()->create(['name' => 'Kanban Development']);
