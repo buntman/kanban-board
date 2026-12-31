@@ -5,13 +5,24 @@ import InputError from "@/Components/InputError";
 import PrimaryButton from "@/Components/PrimaryButton";
 import SecondaryButton from "@/Components/SecondaryButton";
 import DangerButton from "@/Components/DangerButton";
+import MarkdownContent from "@/Components/MarkdownContent";
 import TaskCompletionToggle from "./TaskCompletionToggle";
+
+function isLongDescription(description) {
+    if (!description) {
+        return false;
+    }
+
+    return description.length > 280 || description.split("\n").length > 8;
+}
 
 export default function TaskDetailsModal({ task, columnName, onClose }) {
     const [isEditing, setIsEditing] = useState(false);
     const [isCompleting, setIsCompleting] = useState(false);
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [copied, setCopied] = useState(false);
+    const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
     const { data, setData, patch, processing, errors, reset, clearErrors } =
         useForm({
@@ -27,6 +38,8 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
         clearErrors();
         setIsEditing(false);
         setIsConfirmingDelete(false);
+        setCopied(false);
+        setIsDescriptionExpanded(false);
     }, [task.id]);
 
     const startEditing = () => {
@@ -74,15 +87,31 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
         });
     };
 
+    const copyDescription = async () => {
+        if (!task.description) {
+            return;
+        }
+
+        try {
+            await navigator.clipboard.writeText(task.description);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 2000);
+        } catch {
+            setCopied(false);
+        }
+    };
+
+    const collapsible = isLongDescription(task.description);
+
     return (
         <Modal
             show={true}
             onClose={onClose}
-            maxWidth="2xl"
+            maxWidth="4xl"
             closeable={!isEditing}
         >
-            <div className="p-8">
-                <div className="flex items-start justify-between gap-4">
+            <div className="flex max-h-[calc(100dvh-4.5rem)] flex-col p-8">
+                <div className="flex shrink-0 items-start justify-between gap-4">
                     <p className="type-label min-w-0 break-words text-gray-400">
                         Column
                         <span className="mx-1.5 text-gray-300">·</span>
@@ -139,7 +168,10 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                 </div>
 
                 {isEditing ? (
-                    <form onSubmit={submit} className="mt-4">
+                    <form
+                        onSubmit={submit}
+                        className="mt-4 min-h-0 flex-1 overflow-y-auto pr-1"
+                    >
                         <div>
                             <label
                                 htmlFor="task-name"
@@ -172,14 +204,20 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                             </label>
                             <textarea
                                 id="task-description"
-                                rows={6}
+                                rows={10}
                                 value={data.description}
                                 onChange={(e) =>
                                     setData("description", e.target.value)
                                 }
-                                placeholder="Add more detail..."
-                                className="mt-2 block w-full rounded-md border-gray-300 text-sm leading-6 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                placeholder="Add more detail... (Markdown supported: tables, code, lists)"
+                                className="mt-2 block w-full rounded-md border-gray-300 font-mono text-sm leading-6 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                             />
+                            <p className="mt-2 text-xs text-gray-500">
+                                Supports Markdown, including tables. Tip: copy
+                                the raw note to paste it into a{" "}
+                                <span className="font-medium">.txt</span> file
+                                without losing table formatting.
+                            </p>
                             <InputError
                                 message={errors.description}
                                 className="mt-2"
@@ -201,7 +239,7 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                     </form>
                 ) : (
                     <>
-                        <div className="mt-4 flex items-start gap-2">
+                        <div className="mt-4 flex shrink-0 items-start gap-2">
                             <TaskCompletionToggle
                                 checked={!!task.is_completed}
                                 onToggle={toggleComplete}
@@ -214,12 +252,87 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                             </h2>
                         </div>
 
-                        <div className="mt-6 border-t border-gray-100 pt-5">
-                            <h3 className="type-label">Description</h3>
+                        <div className="mt-6 flex min-h-0 flex-1 flex-col border-t border-gray-100 pt-5">
+                            <div className="flex shrink-0 items-center justify-between gap-3">
+                                <h3 className="type-label">Description</h3>
+
+                                {task.description && (
+                                    <button
+                                        type="button"
+                                        onClick={copyDescription}
+                                        className="rounded-md px-2 py-1 text-xs font-medium text-gray-500 transition hover:bg-gray-100 hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                                    >
+                                        {copied ? "Copied!" : "Copy raw"}
+                                    </button>
+                                )}
+                            </div>
+
                             {task.description ? (
-                                <p className="type-body mt-2 whitespace-pre-line">
-                                    {task.description}
-                                </p>
+                                <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
+                                    {collapsible && !isDescriptionExpanded ? (
+                                        <div>
+                                            <div
+                                                role="button"
+                                                tabIndex={0}
+                                                onClick={() =>
+                                                    setIsDescriptionExpanded(true)
+                                                }
+                                                onKeyDown={(e) => {
+                                                    if (
+                                                        e.key === "Enter" ||
+                                                        e.key === " "
+                                                    ) {
+                                                        e.preventDefault();
+                                                        setIsDescriptionExpanded(
+                                                            true,
+                                                        );
+                                                    }
+                                                }}
+                                                className="group relative block w-full cursor-pointer rounded-lg border border-gray-200 bg-white p-4 text-left transition hover:border-gray-300"
+                                                aria-label="Expand description"
+                                            >
+                                                <div className="max-h-56 overflow-hidden">
+                                                    <MarkdownContent>
+                                                        {task.description}
+                                                    </MarkdownContent>
+                                                </div>
+                                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 rounded-b-lg bg-gradient-to-t from-white to-transparent" />
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setIsDescriptionExpanded(true)
+                                                }
+                                                className="mt-2 text-sm font-medium text-indigo-600 transition hover:text-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                                            >
+                                                Show more
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="rounded-lg border border-gray-200 bg-white p-4">
+                                                <MarkdownContent>
+                                                    {task.description}
+                                                </MarkdownContent>
+                                            </div>
+
+                                            {collapsible && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setIsDescriptionExpanded(
+                                                            false,
+                                                        )
+                                                    }
+                                                    className="mt-3 text-sm font-medium text-indigo-600 transition hover:text-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                                                >
+                                                    Show less
+                                                </button>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
                             ) : (
                                 <p className="type-description mt-2 italic text-gray-400">
                                     No description
@@ -227,7 +340,7 @@ export default function TaskDetailsModal({ task, columnName, onClose }) {
                             )}
                         </div>
 
-                        <div className="mt-6 border-t border-gray-100 pt-5">
+                        <div className="mt-6 shrink-0 border-t border-gray-100 pt-5">
                             {isConfirmingDelete ? (
                                 <div className="rounded-lg border border-red-200 bg-red-50 p-4">
                                     <p className="text-sm font-medium text-red-800">

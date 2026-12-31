@@ -70,7 +70,7 @@ class TaskController extends Controller
         Gate::authorize('update', $task->projectCard->project);
         $validated = $request->validate([
             'name' => 'sometimes|required|string|max:100',
-            'description' => 'sometimes|nullable|string|max:2000',
+            'description' => 'sometimes|nullable|string|max:20000',
             'is_completed' => 'sometimes|required|boolean',
         ]);
 
